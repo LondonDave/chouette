@@ -198,6 +198,8 @@ function clickPos(event) {
   var x = event.offsetX;
   var y = event.offsetY;
 
+  console.log('x=',x,'y=',y)
+
   pos = null;
 
   fontsize = 20;
@@ -222,6 +224,8 @@ function clickPos(event) {
     else if (x - charwidth <= 6 * 3 * charwidth + 5 * charwidth + 6 * 3 * charwidth) pos = 6 - Math.floor((x - charwidth - 6 * 3 * charwidth - 5 * charwidth)/(3 * charwidth)); 
   }
 
+  console.log('pos=',pos)
+
   if (pos < 0 ) {
     if (game.dice == null){
       const data = {view: view};
@@ -243,10 +247,12 @@ function clickPos(event) {
     if (event.button == 2){
       move.lowDiceFirst = 1;
       fetch('/move', {method: 'POST', headers: {'Content-Type': 'application/json',}, body: JSON.stringify(move),});
+      console.log(move)
     }
     else {
       move.lowDiceFirst = 0;
       fetch('/move', {method: 'POST', headers: {'Content-Type': 'application/json',}, body: JSON.stringify(move),});
+      console.log(move)
     }
   }
 

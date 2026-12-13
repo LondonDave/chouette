@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Chouette</title>
+<style type="text/css">
+.bg_status,.bg_board{background-color:#E2BB99;}
+.bg_board_home_count,.bg_board_home_zone_sel,.bg_board_home_zone_over,.bg_board_home_zone_over_invalid,.bg_board_home_zone{background-color:#815945;color:#5D3030;font-weight:bold;}
+.bg_board_off_count_dark{color:#775522;font-weight:bold;}
+.bg_board_off_count_light{color:#DDBB99;font-weight:bold;}
+.bg_doubling_msg{border:1px solid #A37E5D;background-color:#C9A473;color:#000000;font-weight:bold;}.bg_cube{background-color:#C9A473;}
+div.bg_chip_w_3,div.bg_chip_b_3{width:38px;height:38px;background:transparent url('img/bg_components_3.png') no-repeat 0px 0px;background-position:-2px 0px;}
+div.bg_chip_w_3{ background-position:-41px -0px;}
+div.bg_chip_side_w_3,div.bg_chip_side_b_3{width:39px;height:10px;background:transparent url('img/bg_components_3.png') no-repeat 0px 0px;background-position:1px -39px;}
+div.bg_chip_side_w_3{background-position:-39px -41px;}
+div.bg_pip_b_3,div.bg_pip_w_3{width:8px;height:8px;background:transparent url('img/bg_components_3.png') no-repeat 0px 0px;background-position:-3px -96px;}
+div.bg_pip_w_3{background-position:-41px -96px;}
+div.bg_die_b_3,div.bg_die_w_3{position:relative;width:41px;height:41px;margin:2px;background:transparent url('img/bg_components_3.png') no-repeat 0px 0px;background-position:0px -54px;}
+div.bg_die_w_3{background-position:-41px -53px;}
+div.bg_die_b_3 table{position:absolute;left:6px;top:6px;}
+div.bg_die_w_3 table{position:absolute;left:8px;top:8px;}
+
+/* additions */
+body{font-family:Arial, sans-serif;}
+.bg_label{font-size:16px;font-weight:bold;color:#DDBB99;padding:4px 0px;height:20px;white-space:pre;}
+.bg_point_upper,.bg_point_lower,.bg_bar,.bg_dice_click{cursor:pointer;}
+.bg_chip_count{position:absolute;left:0;top:0;width:38px;height:38px;line-height:38px;text-align:center;font-size:16px;font-weight:bold;}
+.bg_chip_b_3 .bg_chip_count{color:#EFEFE6;}
+.bg_chip_w_3 .bg_chip_count{color:#5D3030;}
+.bg_off_count{text-align:center;font-size:14px;}
+.bg_dice_area{height:80px;display:flex;align-items:center;justify-content:center;}
+.bg_roll{font-size:16px;font-weight:bold;width:90px;height:30px;line-height:30px;text-align:center;background-color:#C9A473;border:1px solid #A37E5D;color:#000;}
+.bg_point_nums{color:#775522;font-size:12px;line-height:12px;font-weight:bold;}
+</style>
+</head>
+<body>
+
+<p>
+  <input type="radio" name="view" id="box" onclick="selectView()"> Box
+  <input type="radio" name="view" id="captain" onclick="selectView()"> Captain
+  <input type="radio" name="view" id="crew" checked onclick="selectView()"> Crew
+</p>
+
+<div id="bg_main" style="position:relative; width:654px;">
+  <div style="overflow:hidden; position:relative; border:1px solid #000000; background-color:#211310; padding:1px 18px;">
+    <div id="label_top" class="bg_label"></div>
+    <div id="board" onclick="clickPos(event)" oncontextmenu="clickPos(event)"></div>
+    <div id="label_bottom" class="bg_label"></div>
+  </div>
+</div>
+
+<script>
+
+var game = {};
+var view;
+
+function selectView(){
+
+  var box = document.getElementById("box");
+  var captain = document.getElementById("captain");
+  var crew = document.getElementById("crew");
+  if (box.checked) view = 'box';
+  else if (captain.checked) view = 'captain';
+  else if (crew.checked) view = 'crew';
+
+  try {
+    render(game,view);
+  }
+  catch(err){
+    console.log(err);
+  }
+
+}
+
+// ---- logic reused from chouette.html ----
+
+function offcount(view, top, board){
+  var boxoff = 15 - board.reduce((a,x) => x < 0 ? a - x : a, 0);
+  var capoff = 15 - board.reduce((a,x) => x > 0 ? a + x : a, 0);
+  if (top) return view == 'box' ? capoff : boxoff;
+  else return view == 'box' ? boxoff : capoff;
+}
+
+function renderclicks(game){
+  var clicks = "";
+  game.clicks.forEach(item => {
+    clicks += ' ' + (item[0] == 25 ? 'bar' : item[0]) + '/' + (item[1] == 0 ? 'off' : item[1]) + (item[2] ? '*' : '');
+  })
+  return clicks;
+}
+
+function renderpoints(view, top, board){
+  var boxpts = board.reduce((a,x,i) => x < 0 ? a - x * (25 - i) : a, 0);
+  var cappts = board.reduce((a,x,i) => x > 0 ? a + x * i : a, 0);
+  if (top) return view == 'box' ? cappts : boxpts;
+  else return view == 'box' ? boxpts : cappts;
+}
+
+// Returns null (nothing), 'ROLL', or [d1,d2] for the left or right dice area
+function dicestate(game, view, left){
+  if (game.turn == "") return 'ROLL';
+  var viewersTurn = (game.turn == "box" && view == 'box') || (game.turn == "captain" && view != 'box');
+  if (viewersTurn == !left) {
+    if (game.dice == null) return 'ROLL';
+    else return game.dice;
+  }
+  return null;
+}
+
+// ---- graphics ----
+
+const SPRITE = "background:transparent url('img/bg_components_3.png') no-repeat 0px 0px;";
+const MAXCHIPS = 5;
+
+// Stack of checkers on a point/bar. n > 0 captain (dark), n < 0 box (light).
+function chips(n, top){
+  var cls = n > 0 ? 'bg_chip_b_3' : 'bg_chip_w_3';
+  var count = Math.abs(n);
+  var shown = Math.min(count, MAXCHIPS);
+  var html = '';
+  for (var k = 0; k < shown; k++){
+    var offset = -2 + 35 * k;
+    var label = (k == shown - 1 && count > MAXCHIPS) ? `<div class="bg_chip_count">${count}</div>` : '';
+    html += `<div class="${cls}" style="position:absolute; ${top ? 'top' : 'bottom'}:${offset}px; right:-1px;">${label}</div>`;
+  }
+  return html;
+}
+
+// Borne-off checkers shown side-on in the off tray
+function sidechips(n, dark, top){
+  var cls = dark ? 'bg_chip_side_b_3' : 'bg_chip_side_w_3';
+  var html = '';
+  for (var k = 0; k < n; k++){
+    html += `<div class="${cls}" style="position:absolute; ${top ? 'top' : 'bottom'}:${2 + 11 * k}px; right:2px;"></div>`;
+  }
+  return html;
+}
+
+const PIPS = {
+  1: [0,0,0, 0,1,0, 0,0,0],
+  2: [1,0,0, 0,0,0, 0,0,1],
+  3: [1,0,0, 0,1,0, 0,0,1],
+  4: [1,0,1, 0,0,0, 1,0,1],
+  5: [1,0,1, 0,1,0, 1,0,1],
+  6: [1,0,1, 1,0,1, 1,0,1],
+};
+
+function die(value, dark){
+  var pip = dark ? 'bg_pip_w_3' : 'bg_pip_b_3';
+  var pattern = PIPS[value] || PIPS[1];
+  var rows = '';
+  for (var r = 0; r < 3; r++){
+    rows += '<tr>';
+    for (var c = 0; c < 3; c++){
+      rows += `<td style="visibility:${pattern[r*3+c] ? 'visible' : 'hidden'}"><div class="${pip}"></div></td>`;
+    }
+    rows += '</tr>';
+  }
+  return `<div class="${dark ? 'bg_die_b_3' : 'bg_die_w_3'}"><table cellpadding="0" cellspacing="0" border="0"><tbody>${rows}</tbody></table></div>`;
+}
+
+function dicearea(game, view, left){
+  var state = dicestate(game, view, left);
+  var inner = '';
+  if (state == 'ROLL') inner = '<div class="bg_roll">ROLL</div>';
+  else if (state) {
+    var dark = game.turn == 'captain';
+    inner = die(state[0], dark) + die(state[1], dark);
+  }
+  // Only the right-hand dice area is the roll / pickup / reset zone, as in chouette.html
+  return `<div class="bg_dice_area${left ? '' : ' bg_dice_click'}"${left ? '' : ' data-pos="-1"'}>${inner}</div>`;
+}
+
+function point(board, i, top, dark){
+  var bg = top ? (dark ? '-131px -7px' : '-224px -7px') : (dark ? '-180px 0px' : '-83px 0px');
+  return `<td style="${SPRITE}background-position:${bg};">` +
+           `<div data-pos="${i}" class="${top ? 'bg_point_upper' : 'bg_point_lower'}" style="width:41px; position:relative; height:198px;">` +
+             chips(board[i], top) +
+           `</div></td>`;
+}
+
+function render(game, view){
+  var board = game.board.slice();
+  var nametop, namebottom;
+  if (view == 'box') {
+    board = board.reverse();
+    namebottom = '○: Box';
+    nametop = '●: Captain';
+  }
+  else {
+    nametop = '○: Box';
+    namebottom = '●: Captain';
+  }
+
+  var offtop = offcount(view, 1, board);
+  var offbottom = offcount(view, 0, board);
+  var topdark = view == 'box';    // colour of the checkers borne off in the top tray
+
+  var upperleft = '', upperright = '', lowerleft = '', lowerright = '';
+  for (var i = 13; i <= 18; i++) upperleft  += point(board, i, true,  i % 2 == 1);
+  for (var i = 19; i <= 24; i++) upperright += point(board, i, true,  i % 2 == 1);
+  for (var i = 12; i >= 7;  i--) lowerleft  += point(board, i, false, i % 2 == 0);
+  for (var i = 6;  i >= 1;  i--) lowerright += point(board, i, false, i % 2 == 0);
+
+  var numsUpper = [13,14,15,16,17,18,'',19,20,21,22,23,24];
+  var numsLower = [12,11,10,9,8,7,'',6,5,4,3,2,1];
+  var nums = (list) => '<table border="0" cellpadding="0" cellspacing="0" class="bg_point_nums"><tbody><tr>' +
+      '<td style="width:56px;">&nbsp;</td>' +
+      list.map(n => `<td style="width:41px;">${n === '' ? '&nbsp;' : n}</td>`).join('') +
+      '<td style="width:26px;">&nbsp;</td></tr></tbody></table>';
+
+  var html = `
+  <div style="padding:1px 0px;">${nums(numsUpper)}</div>
+  <div class="bg_board" style="border:1px solid rgb(0,0,0);">
+    <table border="0" cellpadding="0" cellspacing="0"><tbody>
+      <tr>
+        <td style="width:41px;"><div style="width:41px; height:198px;" class="bg_board_home_zone"></div></td>
+        ${upperleft}
+        <td rowspan="2" class="bg_board_home_zone" style="border-bottom:1px solid #5D3030; vertical-align:top;">
+          <div data-pos="25" class="bg_bar bg_board_home_zone" style="width:41px; position:relative; height:198px;">${chips(board[25], true)}</div>
+        </td>
+        ${upperright}
+        <td class="bg_board_home_zone" style="vertical-align:top;">
+          <div style="width:41px; position:relative; height:198px;" class="bg_board_home_zone">${sidechips(offtop, topdark, true)}</div>
+        </td>
+      </tr>
+      <tr>
+        <td rowspan="2" class="bg_board_home_count" style="border-top:1px solid #5D3030; border-bottom:1px solid #5D3030; height:80px;"></td>
+        <td colspan="6" rowspan="2">${dicearea(game, view, 1)}</td>
+        <td colspan="6" rowspan="2">${dicearea(game, view, 0)}</td>
+        <td class="bg_board_home_count bg_off_count ${topdark ? 'bg_board_off_count_dark' : 'bg_board_off_count_light'}" style="vertical-align:top; border-top:1px solid #5D3030;">${offtop || '&nbsp;'}</td>
+      </tr>
+      <tr>
+        <td rowspan="2" class="bg_board_home_zone" style="vertical-align:bottom;">
+          <div data-pos="0" class="bg_bar bg_board_home_zone" style="width:41px; position:relative; height:198px;">${chips(board[0], false)}</div>
+        </td>
+        <td class="bg_board_home_count bg_off_count ${topdark ? 'bg_board_off_count_light' : 'bg_board_off_count_dark'}" style="vertical-align:bottom; border-bottom:1px solid #5D3030;">${offbottom || '&nbsp;'}</td>
+      </tr>
+      <tr>
+        <td><div style="width:41px; height:198px;" class="bg_board_home_zone"></div></td>
+        ${lowerleft}
+        ${lowerright}
+        <td class="bg_board_home_zone" style="width:41px; vertical-align:bottom;">
+          <div style="width:41px; position:relative; height:198px;" class="bg_board_home_zone">${sidechips(offbottom, !topdark, false)}</div>
+        </td>
+      </tr>
+    </tbody></table>
+  </div>
+  <div style="padding:1px 0px;">${nums(numsLower)}</div>`;
+
+  document.getElementById("board").innerHTML = html;
+  document.getElementById("label_top").textContent = `${nametop}   pips ${renderpoints(view, 1, game.board)}`;
+  document.getElementById("label_bottom").textContent = `${namebottom}   pips ${renderpoints(view, 0, game.board)}   ${renderclicks(game)}`;
+}
+
+// ---- input ----
+
+function clickPos(event) {
+
+  event.preventDefault();
+  event.stopPropagation();
+
+  var target = event.target.closest('[data-pos]');
+  if (!target) return;
+  var pos = parseInt(target.dataset.pos);
+
+  console.log('pos=',pos)
+
+  if (pos < 0 ) {
+    if (game.dice == null){
+      const data = {view: view};
+      fetch('/roll', {method: 'POST', headers: {'Content-Type': 'application/json',}, body: JSON.stringify(data),});
+    }
+    else {
+      if (event.button == 2){
+        const data = {view: view};
+        fetch('/reset', {method: 'POST', headers: {'Content-Type': 'application/json',}, body: JSON.stringify(data),});
+      }
+      else {
+        const data = {view: view};
+        fetch('/pickup', {method: 'POST', headers: {'Content-Type': 'application/json',}, body: JSON.stringify(data),});
+      }
+    }
+  }
+  else if (pos){
+    var move = { view: view, pos: pos, lowDiceFirst: event.button == 2 ? 1 : 0};
+    fetch('/move', {method: 'POST', headers: {'Content-Type': 'application/json',}, body: JSON.stringify(move),});
+    console.log(move)
+  }
+
+}
+
+const evtSource = new EventSource("/stream");
+evtSource.onmessage = function(event) {
+  game = JSON.parse(event.data);
+  selectView();
+}
+
+</script>
+
+</body>
+</html>

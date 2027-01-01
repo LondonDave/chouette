@@ -1,21 +1,22 @@
 <!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
+<html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
 <title>Chouette</title>
 <style type="text/css">
+/* The checker, dice and point pictures, served by the Worker from public/img. */
+:root{--sprite:url('img/bg_components_3.png');}
 .bg_status,.bg_board{background-color:#E2BB99;}
 .bg_board_home_count,.bg_board_home_zone_sel,.bg_board_home_zone_over,.bg_board_home_zone_over_invalid,.bg_board_home_zone{background-color:#815945;color:#5D3030;font-weight:bold;}
 .bg_board_off_count_dark{color:#DDBB99;font-weight:bold;}
 .bg_board_off_count_light{color:#DDBB99;font-weight:bold;}
 .bg_doubling_msg{border:1px solid #A37E5D;background-color:#C9A473;color:#000000;font-weight:bold;}.bg_cube{background-color:#C9A473;}
-div.bg_chip_w_3,div.bg_chip_b_3{width:38px;height:38px;background:transparent url('img/bg_components_3.png') no-repeat 0px 0px;background-position:-2px 0px;}
+div.bg_chip_w_3,div.bg_chip_b_3{width:38px;height:38px;background:transparent var(--sprite) no-repeat 0px 0px;background-position:-2px 0px;}
 div.bg_chip_w_3{ background-position:-41px -0px;}
-div.bg_chip_side_w_3,div.bg_chip_side_b_3{width:39px;height:10px;background:transparent url('img/bg_components_3.png') no-repeat 0px 0px;background-position:1px -39px;}
+div.bg_chip_side_w_3,div.bg_chip_side_b_3{width:39px;height:10px;background:transparent var(--sprite) no-repeat 0px 0px;background-position:1px -39px;}
 div.bg_chip_side_w_3{background-position:-39px -41px;}
-div.bg_pip_b_3,div.bg_pip_w_3{width:8px;height:8px;background:transparent url('img/bg_components_3.png') no-repeat 0px 0px;background-position:-3px -96px;}
+div.bg_pip_b_3,div.bg_pip_w_3{width:8px;height:8px;background:transparent var(--sprite) no-repeat 0px 0px;background-position:-3px -96px;}
 div.bg_pip_w_3{background-position:-41px -96px;}
-div.bg_die_b_3,div.bg_die_w_3{position:relative;width:41px;height:41px;margin:2px;background:transparent url('img/bg_components_3.png') no-repeat 0px 0px;background-position:0px -54px;}
+div.bg_die_b_3,div.bg_die_w_3{position:relative;width:41px;height:41px;margin:2px;background:transparent var(--sprite) no-repeat 0px 0px;background-position:0px -54px;}
 div.bg_die_w_3{background-position:-41px -53px;}
 div.bg_die_b_3 table{position:absolute;left:6px;top:6px;}
 div.bg_die_w_3 table{position:absolute;left:8px;top:8px;}
@@ -31,38 +32,162 @@ body{font-family:Arial, sans-serif;}
 .bg_dice_area{height:80px;display:flex;align-items:center;justify-content:center;}
 .bg_roll{font-size:16px;font-weight:bold;width:90px;height:30px;line-height:30px;text-align:center;background-color:#C9A473;border:1px solid #A37E5D;color:#000;}
 .bg_point_nums{color:#775522;font-size:12px;line-height:12px;font-weight:bold;}
+
+/* chouette: doubling cubes, rotation list, score table */
+.ch_layout{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch;}
+.ch_panels{display:flex;flex-direction:column;gap:12px;width:300px;}
+.ch_panel{border:1px solid #000;background-color:#211310;padding:1px 12px 12px;}
+.ch_panel_scores{flex:1 1 0;min-height:200px;display:flex;flex-direction:column;}
+.ch_panel_scores .ch_sheet{scrollbar-width:thin;flex:1 1 0;min-height:0;overflow-y:auto;}
+.ch_sheet{background-color:#E2BB99;color:#3B1A14;border:1px solid #000;}
+
+.bg_board{position:relative;}
+.ch_tray{position:absolute;left:0;top:0;width:41px;height:100%;pointer-events:none;}
+.ch_tray_group{position:absolute;left:0;width:41px;}
+.ch_cube{width:41px;text-align:center;}
+.ch_cube_face{width:32px;height:32px;line-height:32px;margin:0 auto 6px;border-radius:4px;font-size:17px;font-weight:bold;
+  border:1px solid rgba(0,0,0,.6);
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.55),inset -2px -2px 1px rgba(0,0,0,.3),1px 2px 2px rgba(0,0,0,.45);}
+.ch_offer{height:80px;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.ch_offer_text{font-size:13px;line-height:18px;font-weight:bold;color:#3B1A14;}
+.ch_offer_cubes{margin-top:3px;display:flex;gap:6px;}
+
+.ch_player{display:flex;align-items:center;gap:8px;padding:2px 10px 2px 6px;}
+.ch_player + .ch_player{border-top:1px solid #211310;}
+.ch_player_name{flex:1 1 0;min-width:0;font-size:15px;font-weight:bold;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ch_player_role{font-size:12px;font-weight:normal;}
+.ch_player_cube{font-size:12px;text-align:right;}
+.ch_dropped .ch_player_name{text-decoration:line-through;}
+
+.ch_scores{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:14px;font-variant-numeric:tabular-nums;}
+.ch_scores th,.ch_scores td{padding:5px 6px 5px 0;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ch_scores_many{font-size:12px;}
+.ch_scores_many th,.ch_scores_many td{padding-right:3px;}
+.ch_scores_many thead th{font-size:11px;}
+.ch_scores_many thead th + th{padding:5px 1px;text-align:center;}
+.ch_scores tr > :first-child{width:42px;padding-left:8px;text-align:left;font-weight:normal;}
+.ch_scores thead th{position:sticky;top:0;background-color:#815945;color:#F0D9BD;font-size:13px;}
+.ch_scores tbody tr + tr > *{border-top:1px solid #C9A07C;}
+.ch_scores tfoot > tr > *{position:sticky;bottom:0;background-color:#C9A473;border-top:2px solid #5D3030;font-weight:bold !important;}
+
+/* clickable cubes (the tray itself lets clicks through to the board) */
+.ch_cube_face[data-cube]{pointer-events:auto;cursor:pointer;}
+/* team members other than the Captain can't play the board */
+.ch_watching .bg_point_upper,.ch_watching .bg_point_lower,.ch_watching .bg_bar,.ch_watching .bg_dice_click{cursor:default;}
+/* rule 18: dropped players greyed out */
+.ch_dropped{opacity:.45;}
+/* joined during a game: waiting for the next one */
+.ch_waiting{opacity:.45;font-style:italic;}
+
+/* login page, status lines */
+html, body{margin:0;background:#222;}
+[hidden]{display:none !important;}
+#front{color:#fff;font:18px Arial, Helvetica, sans-serif;text-align:center;padding-top:120px;}
+#front select{font-size:18px;margin-left:8px;}
+.ch_layout{margin:20px;}
+.ch_status{font-size:14px;color:#DDBB99;padding:2px 0px 6px 0px;min-height:17px;}
+.ch_status .off{color:#776655;}
+
+/* help button and pop-up */
+.ch_footer{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:6px;}
+.ch_button{font:bold 14px Arial, sans-serif;padding:4px 14px;background-color:#C9A473;border:1px solid #A37E5D;color:#000;cursor:pointer;}
+.ch_button:hover{background-color:#E2BB99;}
+#help{padding:0;}
+#help::backdrop{background:rgba(0,0,0,.5);}
+.ch_help_body{padding:1px 12px 12px;}
+.ch_help{border-collapse:collapse;font-size:15px;margin-bottom:12px;}
+.ch_help th,.ch_help td{padding:8px 14px;text-align:left;border:1px solid #C9A07C;}
+.ch_help thead th,.ch_help thead td{background-color:#815945;color:#F0D9BD;}
+#help form{margin:0;text-align:right;}
 </style>
 </head>
 <body>
 
-<p>
-  <input type="radio" name="view" id="box" onclick="selectView()"> Box
-  <input type="radio" name="view" id="captain" onclick="selectView()"> Captain
-  <input type="radio" name="view" id="crew" checked onclick="selectView()"> Crew
-</p>
+<!-- page 1: choose who you are -->
+<div id="front">
+  <label for="who">Who are you?</label>
+  <select id="who">
+    <option value="" selected disabled>Select name...</option>
+    <option>Andy</option><option>Chris</option><option>Dave</option><option>Nick</option>
+  </select>
+</div>
 
+<!-- page 2: the table (shown after a name is chosen) -->
+<div class="ch_layout" id="table" hidden>
 <div id="bg_main" style="position:relative; width:654px;">
   <div style="overflow:hidden; position:relative; border:1px solid #000000; background-color:#211310; padding:1px 18px;">
     <div id="label_top" class="bg_label"></div>
     <div id="board" onclick="clickPos(event)" oncontextmenu="clickPos(event)"></div>
     <div id="label_bottom" class="bg_label"></div>
+    <div class="ch_footer">
+      <div id="status" class="ch_status"></div>
+      <button type="button" class="ch_button" onclick="document.getElementById('help').showModal()">Help</button>
+    </div>
   </div>
 </div>
 
+<div class="ch_panels">
+  <div class="ch_panel">
+    <div class="bg_label">Rotation</div>
+    <div id="rotation" class="ch_sheet"></div>
+  </div>
+  <div class="ch_panel ch_panel_scores">
+    <div class="bg_label">Scores</div>
+    <div id="scores" class="ch_sheet"></div>
+  </div>
+</div>
+</div>
+
+<!-- Help: the table from help.md. Closes with the button, Esc or a click outside. -->
+<dialog id="help" class="ch_panel" aria-labelledby="help_title" onclick="if (event.target == this) this.close()">
+  <div class="ch_help_body">
+    <div id="help_title" class="bg_label">Help</div>
+    <table class="ch_sheet ch_help">
+      <thead><tr><td></td><th scope="col">L Click</th><th scope="col">R Click</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Piece</th><td>Move - high first</td><td>Move - low first</td></tr>
+        <tr><th scope="row">Dice</th><td>Pick up</td><td>Reset</td></tr>
+        <tr><th scope="row">Cube</th><td>Double or Accept</td><td>Drop</td></tr>
+      </tbody>
+    </table>
+    <form method="dialog"><button class="ch_button">Close</button></form>
+  </div>
+</dialog>
+
 <script>
 
-var game = {};
-var view;
+// The server sends the game in the layout used by cubes.html:
+//   rotation      box first, then captain, then the team in order
+//   cube_level    one entry per opponent of the box, in rotation order (captain first); 1 = not turned
+//   cube_owner    0 = in the middle, 1 = held by that player, -1 = held by the box
+//   cube_status   "" (nothing pending), "offered", "taken" or "dropped"
+//   score         points won or lost by each player in each game
+// plus, outside game: you {name, role}, board_player (Captain or Acting Captain), captain, connected.
+
+const UNTURNED_FACE = 64;          // what a cube shows before the first double
+const SCORES_CUMULATIVE = false;   // true if score holds running totals instead of points per game
+
+// One colour per player, [cube, number on it]. Players keep their colour all session:
+// it follows the order of the names in score, not the rotation.
+const COLOURS = [
+  ['#1F5FAE','#FFFFFF'],   // blue
+  ['#F4C92E','#211310'],   // yellow
+  ['#BF2430','#FFFFFF'],   // red
+  ['#6CC46A','#211310'],   // green
+  ['#6E3F98','#FFFFFF'],   // purple
+  ['#F58A2C','#211310'],   // orange
+  ['#F4A6CB','#211310'],   // pink
+  ['#2B2B2B','#FFFFFF'],   // black
+  ['#FFFFFF','#211310'],   // white
+  ['#964B00','#FFFFFF'],   // brown
+];
+
+var game = null;
+var view;      // 'box', 'captain' (playing the board) or 'crew': set by the server from the login name
+var info = {}; // the rest of the last server message
 
 function selectView(){
-
-  var box = document.getElementById("box");
-  var captain = document.getElementById("captain");
-  var crew = document.getElementById("crew");
-  if (box.checked) view = 'box';
-  else if (captain.checked) view = 'captain';
-  else if (crew.checked) view = 'crew';
-
+  if (!game) return;
   try {
     render(game,view);
   }
@@ -109,7 +234,7 @@ function dicestate(game, view, left){
 
 // ---- graphics ----
 
-const SPRITE = "background:transparent url('img/bg_components_3.png') no-repeat 0px 0px;";
+const SPRITE = "background:transparent var(--sprite) no-repeat 0px 0px;";
 const MAXCHIPS = 5;
 
 // Stack of checkers on a point/bar. n > 0 captain (dark), n < 0 box (light).
@@ -159,8 +284,108 @@ function die(value, dark){
   return `<div class="${dark ? 'bg_die_b_3' : 'bg_die_w_3'}"><table cellpadding="0" cellspacing="0" border="0"><tbody>${rows}</tbody></table></div>`;
 }
 
+// ---- chouette graphics ----
+
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+}
+
+// One entry per opponent of the box, captain first
+function cubes(game){
+  return game.rotation.slice(1).map((player, i) => ({
+    player: player,
+    level: game.cube_level[i] || 1,
+    owner: game.cube_owner[i] || 0,
+    status: game.cube_status[i] || ''
+  }));
+}
+
+function colour(player){
+  var i = Object.keys(game.score).indexOf(player);
+  if (i < 0) i = game.rotation.indexOf(player);
+  var c = COLOURS[Math.max(i, 0) % COLOURS.length];
+  return `background-color:${c[0]}; color:${c[1]};`;
+}
+
+function cube(value, name){
+  // data-cube: left click doubles or takes, right click drops (the server decides which applies)
+  return `<div class="ch_cube" title="${esc(name)}"><div class="ch_cube_face" data-cube="${esc(name)}" style="${colour(name)}">${value}</div></div>`;
+}
+
+// Cubes at rest, in the left-hand tray: the box's end, the middle, and the captain's end
+function cubetray(game, view){
+  var resting = cubes(game).filter(c => c.status != 'offered' && c.status != 'dropped' && c.status != 'waiting');
+  var group = (owner, style) => {
+    var list = resting.filter(c => c.owner == owner);
+    return list.length ? `<div class="ch_tray_group" style="${style}">${list.map(c => cube(c.level == 1 ? UNTURNED_FACE : c.level, c.player)).join('')}</div>` : '';
+  };
+  var top = 'top:4px;', bottom = 'bottom:4px;';
+  return '<div class="ch_tray">' +
+    group(-1, view == 'box' ? bottom : top) +
+    group(0, 'top:50%; transform:translateY(-50%);') +
+    group(1, view == 'box' ? top : bottom) +
+    '</div>';
+}
+
+function namelist(names){
+  return names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+}
+
+// Cubes being offered, on the half of the board opposite the dice, showing the value they would be played at
+function cubeoffer(game){
+  var offered = cubes(game).filter(c => c.status == 'offered');
+  if (!offered.length) return '';
+  var frombox = c => c.owner == -1 || (c.owner == 0 && game.turn == 'box');
+  var doublers = offered.some(frombox) ? [game.rotation[0]] : offered.map(c => c.player);
+  var text = doublers.length > 3 ? `${doublers.length} players double` : `${namelist(doublers)} ${doublers.length > 1 ? 'double' : 'doubles'}`;
+  return `<div class="ch_offer"><div class="ch_offer_text">${esc(text)}</div>` +
+         `<div class="ch_offer_cubes">${offered.map(c => cube(c.level * 2, c.player)).join('')}</div></div>`;
+}
+
+function cubetext(c){
+  if (c.status == 'dropped') return 'Dropped';
+  if (c.status == 'waiting') return 'Next game';
+  if (c.status == 'offered') return `Offered at ${c.level * 2}`;
+  if (c.owner == 0) return c.level == 1 ? 'Not turned' : `On ${c.level}`;
+  return `On ${c.level}, ${c.owner == -1 ? 'box' : 'player'} holds`;
+}
+
+function rotationlist(game){
+  var byplayer = cubes(game);
+  return game.rotation.map((player, i) => {
+    var c = byplayer[i - 1];
+    return `<div class="ch_player${c && c.status == 'dropped' ? ' ch_dropped' : ''}${c && c.status == 'waiting' ? ' ch_waiting' : ''}" style="${colour(player)}">` +
+      `<div class="${i ? 'bg_chip_b_3' : 'bg_chip_w_3'}" style="position:relative; flex:none;"><div class="bg_chip_count">${i + 1}</div></div>` +
+      `<div class="ch_player_name">${esc(player)}<div class="ch_player_role">${i == 0 ? 'Box' : player == info.board_player ? (player == info.captain ? 'Captain' : 'Acting Captain') : 'Team'}</div></div>` +
+      `<div class="ch_player_cube">${c ? cubetext(c) : ''}</div></div>`;
+  }).join('');
+}
+
+function points(n){
+  return n > 0 ? '+' + n : n < 0 ? '\u2212' + -n : '0';
+}
+
+function scoretable(game){
+  var players = Object.keys(game.score);
+  var games = Math.max(0, ...players.map(p => game.score[p].length));
+  var bygame = {};
+  players.forEach(p => {
+    var list = game.score[p];
+    bygame[p] = SCORES_CUMULATIVE ? list.map((x, i) => x - (i ? list[i - 1] : 0)) : list;
+  });
+  var rows = '';
+  for (var g = 0; g < games; g++){
+    rows += `<tr><th scope="row">${g + 1}</th>${players.map(p => `<td>${bygame[p][g] == null ? '' : points(bygame[p][g])}</td>`).join('')}</tr>`;
+  }
+  return `<table class="ch_scores${players.length > 4 ? ' ch_scores_many' : ''}"><thead><tr><th scope="col">Game</th>${players.map(p => `<th scope="col" title="${esc(p)}" style="${colour(p)}">${esc(p)}</th>`).join('')}</tr></thead>` +
+    `<tbody>${rows}</tbody>` +
+    `<tfoot><tr><th scope="row">Total</th>${players.map(p => `<td>${points(bygame[p].reduce((a, x) => a + x, 0))}</td>`).join('')}</tr></tfoot></table>`;
+}
+
 function dicearea(game, view, left){
   var state = dicestate(game, view, left);
+  var offer = state ? '' : cubeoffer(game);
+  if (offer) return offer;    // not a roll zone while cubes are waiting there
   var inner = '';
   if (state == 'ROLL') inner = '<div class="bg_roll">ROLL</div>';
   else if (state) {
@@ -182,14 +407,18 @@ function point(board, i, top, dark){
 function render(game, view){
   var board = game.board.slice();
   var nametop, namebottom;
+  var bp = info.board_player;   // Captain, or Acting Captain after the Captain dropped
+  var bprole = bp && bp == info.captain ? 'Captain' : 'Acting Captain';
+  var boxname = `${game.rotation[0] || '—'} (Box)`;
+  var capname = bp ? `${bp} (${bprole})` : 'Captain';
   if (view == 'box') {
     board = board.reverse();
-    namebottom = '●: Box';
-    nametop = '○: Captain';
+    namebottom = `●: ${boxname}`;
+    nametop = `○: ${capname}`;
   }
   else {
-    nametop = '●: Box';
-    namebottom = '○: Captain';
+    nametop = `●: ${boxname}`;
+    namebottom = `○: ${capname}`;
   }
 
   var offtop = offcount(view, 1, board);
@@ -245,12 +474,28 @@ function render(game, view){
         </td>
       </tr>
     </tbody></table>
+    ${cubetray(game, view)}
   </div>
   <div style="padding:1px 0px;">${nums(numsLower)}</div>`;
 
   document.getElementById("board").innerHTML = html;
+  document.getElementById("rotation").innerHTML = rotationlist(game);
+  var scores = document.getElementById("scores");
+  scores.innerHTML = scoretable(game);
+  scores.scrollTop = scores.scrollHeight;    // keep the latest game in sight
+  document.getElementById("board").classList.toggle('ch_watching', view == 'crew');
   document.getElementById("label_top").textContent = `${nametop}   pips ${renderpoints(view, 1, game.board)}`;
   document.getElementById("label_bottom").textContent = `${namebottom}   pips ${renderpoints(view, 0, game.board)}   ${renderclicks(game)}`;
+
+  // who this browser is, who is connected, and what is being waited for
+  var roleName = {box: 'Box', captain: bprole, crew: 'Team'}[view];
+  var mine = cubes(game).find(c => c.player == info.you.name);
+  if (mine && mine.status == 'waiting') roleName = 'Team, playing from the next game';
+  var others = game.rotation.filter(p => !(info.connected || []).includes(p));
+  document.getElementById("status").innerHTML =
+    `You: ${esc(info.you.name)} (${roleName})` +
+    (others.length ? ` &nbsp; <span class="off">Not connected: ${esc(others.join(', '))}</span>` : '') +
+    (connected ? '' : ' &nbsp;<b>Reconnecting…</b>');
 }
 
 // ---- input ----
@@ -260,43 +505,68 @@ function clickPos(event) {
   event.preventDefault();
   event.stopPropagation();
 
+  // a cube: left click doubles or takes, right click drops
+  var c = event.target.closest('[data-cube]');
+  if (c) {
+    send({action: 'cube', player: c.dataset.cube, drop: event.button == 2});
+    return;
+  }
+
+  // only the Box and the Captain (or Acting Captain) play the board
+  if (view == 'crew') return;
+
   var target = event.target.closest('[data-pos]');
   if (!target) return;
   var pos = parseInt(target.dataset.pos);
 
-  console.log('pos=',pos)
-
   if (pos < 0 ) {
-    if (game.dice == null){
-      const data = {view: view};
-      fetch('/roll', {method: 'POST', headers: {'Content-Type': 'application/json',}, body: JSON.stringify(data),});
-    }
-    else {
-      if (event.button == 2){
-        const data = {view: view};
-        fetch('/reset', {method: 'POST', headers: {'Content-Type': 'application/json',}, body: JSON.stringify(data),});
-      }
-      else {
-        const data = {view: view};
-        fetch('/pickup', {method: 'POST', headers: {'Content-Type': 'application/json',}, body: JSON.stringify(data),});
-      }
-    }
+    if (game.dice == null) send({action: 'roll'});
+    else if (event.button == 2) send({action: 'reset'});
+    else send({action: 'pickup'});
   }
   else if (pos){
-    var move = { view: view, pos: pos, lowDiceFirst: event.button == 2 ? 1 : 0};
-    fetch('/move', {method: 'POST', headers: {'Content-Type': 'application/json',}, body: JSON.stringify(move),});
-    console.log(move)
+    send({action: 'move', pos: pos, lowDiceFirst: event.button == 2 ? 1 : 0});
   }
 
 }
 
-const evtSource = new EventSource("/stream");
-evtSource.onmessage = function(event) {
-  game = JSON.parse(event.data);
-  selectView();
+// ---- websocket: the server pushes the game after every change ----
+
+var socket = null;
+var connected = false;
+var myName = '';
+
+function send(obj){
+  if (socket && socket.readyState == WebSocket.OPEN) socket.send(JSON.stringify(obj));
 }
+
+function connect(){
+  var base = (location.protocol == 'https:' ? 'wss://' : 'ws://') + location.host + '/';
+  socket = new WebSocket(base + myName.toLowerCase());
+  socket.onopen = function(){ connected = true; };
+  socket.onmessage = function(event){
+    info = JSON.parse(event.data);
+    game = info.game;
+    view = info.you.role;
+    selectView();
+  };
+  socket.onclose = function(){
+    connected = false;
+    selectView();                 // show "Reconnecting…"
+    setTimeout(connect, 2000);
+  };
+}
+
+// ---- front page: picking a name shows the table and connects to /<name> ----
+document.getElementById('who').onchange = function(e){
+  myName = e.target.value;
+  document.getElementById('front').hidden = true;
+  document.getElementById('table').hidden = false;
+  connect();
+};
 
 </script>
 
-</body>
-</html>
+
+
+</body></html>

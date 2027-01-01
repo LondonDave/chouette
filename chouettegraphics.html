@@ -6,7 +6,7 @@
 <style type="text/css">
 .bg_status,.bg_board{background-color:#E2BB99;}
 .bg_board_home_count,.bg_board_home_zone_sel,.bg_board_home_zone_over,.bg_board_home_zone_over_invalid,.bg_board_home_zone{background-color:#815945;color:#5D3030;font-weight:bold;}
-.bg_board_off_count_dark{color:#775522;font-weight:bold;}
+.bg_board_off_count_dark{color:#DDBB99;font-weight:bold;}
 .bg_board_off_count_light{color:#DDBB99;font-weight:bold;}
 .bg_doubling_msg{border:1px solid #A37E5D;background-color:#C9A473;color:#000000;font-weight:bold;}.bg_cube{background-color:#C9A473;}
 div.bg_chip_w_3,div.bg_chip_b_3{width:38px;height:38px;background:transparent url('img/bg_components_3.png') no-repeat 0px 0px;background-position:-2px 0px;}
@@ -184,12 +184,12 @@ function render(game, view){
   var nametop, namebottom;
   if (view == 'box') {
     board = board.reverse();
-    namebottom = '○: Box';
-    nametop = '●: Captain';
+    namebottom = '●: Box';
+    nametop = '○: Captain';
   }
   else {
-    nametop = '○: Box';
-    namebottom = '●: Captain';
+    nametop = '●: Box';
+    namebottom = '○: Captain';
   }
 
   var offtop = offcount(view, 1, board);

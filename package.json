@@ -3,15 +3,15 @@
   "version": "1.0.0",
   "description": "",
   "main": "chouette.js",
-  "dependencies": {
-    "express": "^4.17.3",
-    "express-sse": "=0.5.1",
-    "node": "^17.7.1"
+  "type": "module",
+  "devDependencies": {
+    "wrangler": "^4.0.0"
   },
-  "devDependencies": {},
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node chouette.js"
+    "dev": "wrangler dev",
+    "start": "wrangler dev",
+    "deploy": "wrangler deploy"
   },
   "repository": {
     "type": "git",
